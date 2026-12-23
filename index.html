@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Radar vendeurs – France entière</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1d1c1a;--mut:#6b675f;--line:#e3dfd6;--acc:#1f4e5f;--s1:#c2281d;--s2:#e07a1f;--s3:#d9b300;--s4:#8fa3ad}
+@media (prefers-color-scheme:dark){:root{--bg:#141516;--card:#1e2022;--ink:#ecebe7;--mut:#a09c94;--line:#32353a;--acc:#7fc4d8;--s1:#ff6b5e;--s2:#ffa04d;--s3:#f0cf3a;--s4:#6f8490}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:860px;margin:0 auto;padding:16px 14px 60px}
+h1{font-size:22px;line-height:1.2;margin:4px 0 6px}h2{font-size:16px;margin:26px 0 8px}
+p{margin:6px 0}.mut{color:var(--mut);font-size:13px}a{color:var(--acc)}
+button,input,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+@media(min-width:640px){.grid{grid-template-columns:repeat(4,1fr)}}
+label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
+.go{background:var(--acc);color:var(--bg);border:0;border-radius:9px;padding:11px 16px;font-weight:700;cursor:pointer;margin-top:10px;width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font-size:13px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:600}
+#choices button{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:9px 10px;margin-top:6px;cursor:pointer}
+#status{margin:10px 0;font-size:13.5px}#status .err{color:var(--s1)}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
+@media(min-width:560px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}.kpi b{display:block;font-size:20px}.kpi span{font-size:12px;color:var(--mut)}
+#map{height:60vh;min-height:320px;border-radius:12px;border:1px solid var(--line);z-index:0}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mut);margin:8px 2px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+#list{display:flex;flex-direction:column;gap:10px}
+.b{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;scroll-margin-top:10px}
+.b.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.bh{display:flex;align-items:center;gap:10px}
+.sc{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px}
+.bh h3{margin:0;font-size:15px}.bh .mut{display:block}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 4px}
+.tag{font-size:11.5px;border:1px solid var(--line);border-radius:6px;padding:2px 6px;color:var(--mut)}.tag.on{color:var(--ink);border-color:var(--ink)}
+.u{border:0;border-top:1px solid var(--line);padding:7px 0;font-size:13.5px;display:flex;gap:8px;align-items:center;width:100%;background:none;text-align:left;cursor:pointer}
+.u>span:nth-child(2){flex:1}
+.u .e{flex:none;width:20px;height:20px;border-radius:4px;display:grid;place-items:center;font-weight:700;font-size:12px;color:#fff}
+.u .new{color:var(--s1);font-weight:600}.u .chev{color:var(--mut);font-size:18px}
+.u[aria-expanded=true] .chev{transform:rotate(90deg)}
+.det{background:var(--bg);border-radius:8px;padding:10px;margin:0 0 8px;font-size:13px}
+.det dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:0}.det dt{color:var(--mut)}.det dd{margin:0;font-weight:600}
+.sub{font-size:12.5px;color:var(--mut);margin-top:6px}
+.btn{display:inline-block;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 10px;font-size:12.5px;cursor:pointer;text-decoration:none;color:var(--ink)}
+.links{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.st>summary{cursor:pointer;padding:12px 4px;font-size:16px;border-bottom:2px solid var(--line)}
+.st>.b{margin-top:10px}
+.bars{display:flex;align-items:flex-end;gap:8px;height:120px;margin:22px 0 4px}
+.bars div{flex:1;background:var(--acc);border-radius:4px 4px 0 0;position:relative;min-width:0}
+.bars div b{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:11px}
+.barl{display:flex;gap:8px;font-size:11px;color:var(--mut);text-align:center}.barl span{flex:1}
+.note{font-size:13.5px}.note li{margin:5px 0}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="mut">Données publiques interrogées en direct : ADEME (DPE), DGFiP (ventes DVF), BODACC, Base adresse nationale</p>
+<h1>Radar vendeurs : où un bien a le plus de chances de se vendre</h1>
+<p>Saisissez une adresse, un quartier ou une ville en France, choisissez le type de bien : chaque immeuble du périmètre est noté sur 100 selon ses signaux de vente.</p>
+</header>
+
+<form id="f" class="panel">
+<label for="q">Adresse, quartier ou ville</label>
+<input id="q" placeholder="ex. 12 rue de la République, Lyon" autocomplete="off" required>
+<div class="chips" id="presets" role="group" aria-label="Type de recherche">
+<button type="button" class="chip" data-p="cb" aria-pressed="false">Chambre de bonne (7–20 m²)</button>
+<button type="button" class="chip" data-p="st" aria-pressed="false">Studio / T1 (15–35 m²)</button>
+<button type="button" class="chip" data-p="fa" aria-pressed="false">Familial (60–130 m²)</button>
+<button type="button" class="chip" data-p="ma" aria-pressed="false">Maisons</button>
+<button type="button" class="chip" data-p="all" aria-pressed="true">Tous les biens</button>
+</div>
+<div class="grid">
+<div><label for="rad">Rayon</label><select id="rad"><option value="200">200 m</option><option value="400" selected>400 m</option><option value="700">700 m</option><option value="1000">1 km</option><option value="1500">1,5 km</option></select></div>
+<div><label for="typ">Type</label><select id="typ"><option value="">Appartements et maisons</option><option value="appartement">Appartements</option><option value="maison">Maisons</option></select></div>
+<div><label for="smin">Surface min (m²)</label><input id="smin" type="number" min="1" value="5"></div>
+<div><label for="smax">Surface max (m²)</label><input id="smax" type="number" min="1" value="500"></div>
+</div>
+<button class="go" type="submit">Analyser ce secteur</button>
+</form>
+<div id="choices"></div>
+<div id="status" role="status"></div>
+
+<section id="res" hidden>
+<h2 id="zone"></h2>
+<div class="kpis" id="kpis"></div>
+<div id="map"></div>
+<div class="legend"><span><i style="background:var(--s1)"></i>80 et +</span><span><i style="background:var(--s2)"></i>65–79</span><span><i style="background:var(--s3)"></i>50–64</span><span><i style="background:var(--s4)"></i>moins de 50</span></div>
+<div class="chips" id="fsig" role="group" aria-label="Signaux">
+<button class="chip" data-s="rec" aria-pressed="false">DPE &lt; 6 mois</button>
+<button class="chip" data-s="fg" aria-pressed="false">Passoire F/G</button>
+<button class="chip" data-s="sci" aria-pressed="false">SCI en mouvement</button>
+</div>
+<label for="fstreet">Rue</label>
+<select id="fstreet"><option value="">Toutes les rues</option></select>
+<div class="chips" id="fsort" role="group" aria-label="Classement">
+<button class="chip" data-o="score" aria-pressed="true">Meilleurs scores</button>
+<button class="chip" data-o="rue" aria-pressed="false">Par rue et numéro</button>
+</div>
+<h2 id="ltitle"></h2>
+<p class="mut">La carte est vivante : déplacez-la, changez le rayon, le type ou la surface, et l'analyse se met à jour toute seule. Touchez un point ou une adresse, puis un lot pour ouvrir sa fiche.</p>
+<div id="list"></div>
+<div class="links"><button class="btn" id="csv">Exporter les lots en CSV</button></div>
+
+<h2>Repère de prix du secteur</h2>
+<p class="mut" id="ptxt"></p>
+<div class="bars" id="bars"></div><div class="barl" id="barl"></div>
+
+<h2>Comment le score est calculé</h2>
+<div class="panel note"><ul>
+<li><b>DPE récent (0 à 30)</b> : un diagnostic est obligatoire pour vendre ou louer. Moins de 6 mois : 30 ; moins de 12 mois : 18 ; moins de 2 ans : 6.</li>
+<li><b>Passoire thermique (0 à 28)</b> : G = 14 par lot (location interdite depuis 2025), F = 8 (interdite en 2028), E = 2.</li>
+<li><b>Stock (6 à 18)</b> : nombre de lots correspondant à la recherche dans l'immeuble.</li>
+<li><b>Ventes passées (0 à 8)</b> : l'immeuble voit régulièrement partir des biens de ce type.</li>
+<li><b>SCI en mouvement (8)</b> : SCI domiciliée à l'adresse, dissoute, radiée ou en procédure depuis 24 mois (BODACC).</li>
+<li><b>Proximité (3 à 18)</b> : distance au point recherché, rapportée au rayon.</li>
+</ul>
+<p><b>Limites.</b> Ce sont des indices par immeuble, pas une certitude ni une identification du propriétaire. Un DPE récent peut précéder une location. Un lot est écarté si une vente de surface proche apparaît après son DPE, mais DVF est publié avec plusieurs mois de décalage. Un bien sans DPE depuis juillet 2021 est invisible. Les annonces en ligne ne sont pas relevées. DVF ne couvre pas l'Alsace, la Moselle ni Mayotte.</p></div>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fn=n=>String(n).replace('.',',');
+const fd=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'n.c.';
+const hav=(a,b,c,d)=>{const p=Math.PI/180,x=(d-b)*p*Math.cos((a+c)/2*p),y=(c-a)*p;return Math.sqrt(x*x+y*y)*6371000};
+const col=s=>s>=80?'var(--s1)':s>=65?'var(--s2)':s>=50?'var(--s3)':'var(--s4)';
+const hex=s=>s>=80?'#c2281d':s>=65?'#e07a1f':s>=50?'#d9b300':'#8fa3ad';
+const DPEC={A:'#2e9a4b',B:'#56b13d',C:'#a6c22c',D:'#e3c400',E:'#eb9a1c',F:'#e5641e',G:'#d1261d'};
+const J=(u,ms=30000)=>Promise.race([fetch(u).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('délai dépassé')),ms))]);
+const nrm=s=>(s||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Z0-9 ]/g,' ').replace(/\b(RUE|BOULEVARD|BD|QUAI|PLACE|PL|PASSAGE|IMPASSE|AVENUE|AV|CHEMIN|ALLEE|COURS|ROUTE|DE|DU|DES|LA|LE|LES|L|D)\b/g,' ').replace(/\bST\b/g,'SAINT').replace(/\s+/g,' ').trim();
+const med=a=>{if(!a.length)return null;const b=[...a].sort((x,y)=>x-y);return b[b.length>>1]};
+const TODAY=new Date();const months=d=>(TODAY-new Date(d))/2629800000;
+const say=(t,err)=>{const d=document.createElement('div');if(err)d.className='err';d.textContent=t;$('status').appendChild(d)};
+
+let S={B:[],center:null,rad:400,P:null,PY:{},nDpe:0,trunc:false,sales:0};
+let fS=new Set(),fR='',order='score',sel=null,map=null,layer=null,runId=0,S_auto=false;
+
+// presets
+const PRE={cb:['appartement',7,20],st:['appartement',15,35],fa:['',60,130],ma:['maison',5,500],all:['',5,500]};
+$('presets').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const p=PRE[b.dataset.p];$('typ').value=p[0];$('smin').value=p[1];$('smax').value=p[2];[...b.parentNode.children].forEach(c=>c.setAttribute('aria-pressed',c===b))});
+
+['rad','typ','smin','smax'].forEach(k=>$(k).addEventListener('change',()=>{if(S.center&&!$('res').hidden)run(S.center,params(),true)}));
+$('presets').addEventListener('click',e=>{if(e.target.closest('.chip')&&S.center&&!$('res').hidden)run(S.center,params(),true)});
+// geocoding
+$('f').addEventListener('submit',async e=>{e.preventDefault();$('choices').innerHTML='';$('status').innerHTML='';const q=$('q').value.trim();if(q.length<3)return;
+ say('Recherche de l\'adresse…');
+ try{const j=await J('https://api-adresse.data.gouv.fr/search/?q='+encodeURIComponent(q)+'&limit=6',15000);
+  if(!j.features.length){$('status').innerHTML='';say('Adresse introuvable. Précisez la ville.',1);return}
+  $('status').innerHTML='';
+  if(j.features.length===1||j.features[0].properties.score>0.85)start(j.features[0]);
+  else j.features.forEach(f=>{const b=document.createElement('button');b.type='button';b.textContent=f.properties.label+' ('+({housenumber:'adresse',street:'rue',locality:'lieu-dit',municipality:'ville'}[f.properties.type]||f.properties.type)+')';b.onclick=()=>{$('choices').innerHTML='';start(f)};$('choices').appendChild(b)})}
+ catch(err){$('status').innerHTML='';say('Impossible de joindre la Base adresse nationale ('+err.message+'). Si vous êtes dans un aperçu (Claude, messagerie), téléchargez le fichier et ouvrez-le dans Chrome, Safari ou Edge : un aperçu bloque l\'accès aux données.',1)}});
+
+function start(f){const p=f.properties;run({la:f.geometry.coordinates[1],lo:f.geometry.coordinates[0],label:p.label,type:p.type},params())}
+
+async function relabel(c){try{const j=await J('https://api-adresse.data.gouv.fr/reverse/?lon='+c.lo+'&lat='+c.la,8000);const p=j.features&&j.features[0]&&j.features[0].properties;if(p)c.label='Autour de '+(p.street||p.name)+', '+p.city}catch(_){}run(c,params(),true)}
+const params=()=>({rad:+$('rad').value,typ:$('typ').value,smin:Math.max(1,+$('smin').value||1),smax:Math.max(2,+$('smax').value||500)});
+async function run(c,o,auto){const id=++runId;$('status').innerHTML='';if(!auto)$('res').hidden=true;S_auto=!!auto;fR='';sel=null;if(!auto){fS.clear();document.querySelectorAll('#fsig .chip').forEach(x=>x.setAttribute('aria-pressed','false'))}
+ const prevRad=S.rad,had=!!S.center;const NS={B:[],center:c,rad:o.rad,o,P:null,PY:{},nDpe:0,trunc:false,sales:0};const fitNow=!auto||!had||prevRad!==o.rad;if(!auto)S=NS;else{S.center=c;S.rad=o.rad;S.o=o}
+ // 1. DPE
+ say('1/3 · Lecture des DPE (ADEME)…');
+ const flds='numero_dpe,surface_habitable_logement,etiquette_dpe,etiquette_ges,identifiant_ban,nom_rue_ban,numero_voie_ban,code_insee_ban,code_postal_ban,nom_commune_ban,_geopoint,date_etablissement_dpe,numero_etage_appartement,complement_adresse_logement,conso_5_usages_par_m2_ep,cout_total_5_usages,type_energie_principale_chauffage,type_installation_chauffage,hauteur_sous_plafond,qualite_isolation_enveloppe,type_batiment,annee_construction';
+ const qs=`surface_habitable_logement:[${o.smin} TO ${o.smax}] AND type_batiment:${o.typ||'(appartement OR maison)'}`;
+ let url='https://data.ademe.fr/data-fair/api/v1/datasets/dpe03existant/lines?size=5000&select='+flds+'&geo_distance='+c.lo+','+c.la+','+o.rad+'&qs='+encodeURIComponent(qs);
+ let rows=[],n=0;
+ try{while(url&&n<6){const j=await J(url,45000);if(id!==runId)return;rows.push(...j.results);url=j.next;n++;if(n===1&&j.total>30000)S.trunc=true}if(url)S.trunc=true}
+ catch(err){say('L\'ADEME ne répond pas ('+err.message+'). Réessayez, ou réduisez le rayon.',1);return}
+ if(auto){S=NS}
+ S.nDpe=rows.length;
+ if(!rows.length){if(auto){show(false,fitNow)}say('Aucun DPE trouvé dans ce périmètre avec ces critères. Élargissez le rayon ou la surface.',1);return}
+ const Bm={};
+ for(const r of rows){const idb=r.identifiant_ban;if(!idb||!r._geopoint||!r.numero_voie_ban)continue;const [la,lo]=r._geopoint.split(',').map(Number);
+  const b=Bm[idb]||(Bm[idb]={id:idb,street:r.nom_rue_ban||'Voie non précisée',num:parseInt(r.numero_voie_ban)||0,suf:(idb.split('_')[3]||''),city:r.nom_commune_ban||'',cp:r.code_postal_ban||'',insee:r.code_insee_ban||idb.slice(0,5),la,lo,d:Math.round(hav(c.la,c.lo,la,lo)),um:{},sales:[],bod:[]});
+  const s=r.surface_habitable_logement;const comp=(r.complement_adresse_logement||'').replace(/(chez|mme|mr|m\.|monsieur|madame)\b.*/i,'').replace(/\d-B[âa]timent[^ ]*.*|1--1-LogZone/g,'').replace(/[;\n]/g,' ').replace(/\s+/g,' ').trim().slice(0,40);
+  const k=Math.round(s)+'_'+(r.numero_etage_appartement??'')+'_'+comp.slice(0,12).toLowerCase();const cur=b.um[k];
+  if(!cur||cur.date<r.date_etablissement_dpe)b.um[k]={s,e:r.etiquette_dpe||'?',ges:r.etiquette_ges||'',date:r.date_etablissement_dpe||'',fl:r.numero_etage_appartement,c:comp,ndpe:r.numero_dpe,conso:Math.round(r.conso_5_usages_par_m2_ep||0),cout:Math.round(r.cout_total_5_usages||0),en:r.type_energie_principale_chauffage||'',inst:r.type_installation_chauffage||'',hsp:r.hauteur_sous_plafond||'',iso:r.qualite_isolation_enveloppe||'',type:r.type_batiment,an:r.annee_construction||''}}
+ S.B=Object.values(Bm);S.B.forEach((b,i)=>{b.i=i;b.addr=(b.num||'')+(b.suf?b.suf:'')+' '+b.street;b.sk=b.street.toLowerCase();b.units=Object.values(b.um).sort((x,y)=>y.date.localeCompare(x.date));delete b.um});
+ const byId=Object.fromEntries(S.B.map(b=>[b.id,b]));
+ // 2. DVF
+ say('2/3 · Lecture des ventes (DVF)…');
+ const communes=[...new Set(S.B.map(b=>b.insee))].slice(0,6);const all=[];
+ try{const secs=[];
+  for(const cm of communes){try{const g=await J('https://cadastre.data.gouv.fr/bundler/cadastre-etalab/communes/'+cm+'/geojson/sections',20000);
+    for(const f of g.features){let min=1e9;const walk=a=>{if(typeof a[0]==='number'){const d=hav(c.la,c.lo,a[1],a[0]);if(d<min)min=d}else a.forEach(walk)};walk(f.geometry.coordinates);if(min<o.rad)secs.push([cm,f.id.slice(5)])}}catch(_){}}
+  if(id!==runId)return;
+  const lim=secs.slice(0,60);let k=0;
+  await Promise.all([0,1,2,3,4,5].map(async()=>{while(k<lim.length){const [cm,s]=lim[k++];try{const j=await J('https://app.dvf.etalab.gouv.fr/api/mutations3/'+cm+'/'+s,40000);for(const w of j.mutations){const la=+w.latitude,lo=+w.longitude;if(!la||hav(c.la,c.lo,la,lo)>o.rad)continue;all.push(w)}}catch(_){}}}));
+  if(secs.length>60)say('Périmètre étendu : seules les 60 premières sections cadastrales ont été lues pour les ventes.')}
+ catch(err){say('Ventes DVF indisponibles ('+err.message+') : le score est calculé sans elles.',1)}
+ if(id!==runId)return;
+ const M={};for(const w of all){if(!/^Vente/.test(w.nature_mutation||''))continue;(M[w.id_mutation]=M[w.id_mutation]||[]).push(w)}
+ const want=o.typ?[o.typ==='maison'?'Maison':'Appartement']:['Appartement','Maison'];const ppm=[];const PYa={};
+ for(const idm in M){const seen=new Set(),ap=[];for(const w of M[idm]){if(w.type_local!=='Appartement'&&w.type_local!=='Maison')continue;const key=w.type_local+'|'+w.surface_reelle_bati+'|'+w.lot1_numero+'|'+w.id_parcelle;if(seen.has(key))continue;seen.add(key);ap.push(w)}
+  if(ap.length!==1)continue;const w=ap[0];if(!want.includes(w.type_local))continue;const s=+w.lot1_surface_carrez||+w.surface_reelle_bati||0;const val=+w.valeur_fonciere||0;if(!(s>=o.smin*0.9&&s<=o.smax*1.1)||val<15000)continue;
+  S.sales++;const y=(w.date_mutation||'').slice(0,4);(PYa[y]=PYa[y]||[]).push(val/s);if(months(w.date_mutation)<=30)ppm.push(val/s);
+  const suf=(w.adresse_suffixe&&w.adresse_suffixe!=='None')?'_'+w.adresse_suffixe[0].toLowerCase():'';
+  const b=byId[`${w.code_commune}_${w.adresse_code_voie}_${String(w.adresse_numero||'').replace(/\D/g,'').padStart(5,'0')}${suf}`];if(b)b.sales.push({date:w.date_mutation,s,val})}
+ S.P=ppm.length>=5?Math.round(med(ppm)/50)*50:null;S.PY=Object.fromEntries(Object.entries(PYa).filter(([y,a])=>y&&a.length>=3).map(([y,a])=>[y,[Math.round(med(a)),a.length]]));
+ score();show(false,fitNow);
+ say('3/3 · Lecture du BODACC (SCI)…');
+ // 3. BODACC (enrichissement)
+ try{const cps=[...new Set(S.B.map(b=>b.cp).filter(Boolean))].slice(0,3);const since=new Date(TODAY-730*864e5).toISOString().slice(0,10);const byN={};S.B.forEach(b=>byN[nrm(b.addr)+'|'+b.cp]=b);let hit=0;
+  for(const cp of cps){let off=0;while(off<1500){const j=await J('https://bodacc-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/annonces-commerciales/records?limit=100&offset='+off+'&select=dateparution,familleavis_lib,commercant,listepersonnes,modificationsgenerales&where='+encodeURIComponent(`cp="${cp}" and dateparution>="${since}" and familleavis!="creation" and familleavis!="immatriculation" and familleavis!="dpc" and (search(commercant,"SCI") or search(listepersonnes,"civile immobilière"))`),25000);
+    if(id!==runId)return;if(!j.results)break;
+    for(const a of j.results){let kind=null;const fam=a.familleavis_lib||'';if(/Radiation/.test(fam))kind='radiation';else if(/collectives/.test(fam))kind='procédure collective';else if(/Ventes/.test(fam))kind='vente ou cession';else if(/dissol|liquid/i.test(JSON.stringify(a.modificationsgenerales||'')))kind='dissolution';if(!kind)continue;
+     let p;try{p=JSON.parse(a.listepersonnes).personne}catch(_){continue}
+     for(const q of(Array.isArray(p)?p:[p])){const ad=q&&(q.adresseSiegeSocial||q.siegeSocial||q.adressePM);if(!ad)continue;const b=byN[nrm((ad.numeroVoie||'')+' '+(ad.typeVoie||'')+' '+(ad.nomVoie||''))+'|'+cp];if(b){b.bod.push({n:(a.commercant||q.denomination||'').slice(0,40),kind,date:a.dateparution});hit++}}}
+    off+=100;if(j.results.length<100)break}}
+  if(hit){score();show(true)}$('status').innerHTML='';say('Analyse terminée.')}
+ catch(err){$('status').innerHTML='';say('Analyse terminée (BODACC indisponible : signal SCI non calculé).')}
+}
+
+function score(){const R=S.rad;for(const b of S.B){for(const u of b.units)u.sold=b.sales.some(s=>s.date>=u.date&&Math.abs(s.s-u.s)<=Math.max(1.5,u.s*0.04));
+ const live=b.units.filter(u=>!u.sold);b.live=live;const md=live.reduce((m,u)=>u.date>m?u.date:m,'');const mo=md?months(md):99;
+ const pr=mo<6?30:mo<12?18:mo<24?6:0;const g=live.filter(u=>u.e==='G').length,f=live.filter(u=>u.e==='F').length,e=live.filter(u=>u.e==='E').length;
+ const pp=Math.min(28,14*g+8*f+2*e),ps=[0,6,11,15,18][Math.min(4,live.length)],pl=Math.min(8,3*b.sales.length),pb=b.bod.length?8:0,px=b.d<=R*.25?18:b.d<=R*.5?12:b.d<=R*.75?7:3;
+ b.pts=[pr,pp,ps,pl,pb,px];b.score=live.length?Math.min(100,pr+pp+ps+pl+pb+px):0;b.rec=mo<6;b.fgs=g+f>0;b.sci=pb>0}}
+
+const pass=b=>b.score>0&&(!fS.has('rec')||b.rec)&&(!fS.has('fg')||b.fgs)&&(!fS.has('sci')||b.sci)&&(!fR||b.sk===fR);
+
+function show(keep,fit=true){$('res').hidden=false;const o=S.o,c=S.center;
+ $('zone').textContent=`${c.label} · rayon ${o.rad>=1000?fn(o.rad/1000)+' km':o.rad+' m'} · ${o.typ?(o.typ==='maison'?'maisons':'appartements'):'appartements et maisons'} de ${o.smin} à ${o.smax} m²`;
+ const sc=S.B.filter(b=>b.score>0);const k=[[S.nDpe.toLocaleString('fr-FR')+(S.trunc?'+':''),'DPE analysés'],[sc.length.toLocaleString('fr-FR'),'immeubles ou maisons notés'],[sc.reduce((n,b)=>n+b.live.length,0).toLocaleString('fr-FR'),'lots non revendus depuis leur DPE'],[S.P?S.P.toLocaleString('fr-FR')+' €':'n.c.','prix médian au m² (ventes récentes)']];
+ $('kpis').innerHTML=k.map(x=>`<div class="kpi"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+ if(S.trunc)say('Périmètre très dense : seuls les 30 000 premiers DPE ont été lus. Réduisez le rayon ou la plage de surface pour une analyse complète.');
+ if(!keep){const cnt={};S.B.filter(b=>b.score>0).forEach(b=>{(cnt[b.sk]=cnt[b.sk]||{n:b.street,c:0}).c++});const se=$('fstreet');se.length=1;Object.entries(cnt).sort((a,b)=>a[1].n.localeCompare(b[1].n,'fr')).forEach(([key,v])=>{const op=document.createElement('option');op.value=key;op.textContent=`${v.n} (${v.c})`;se.appendChild(op)})}
+ drawMap(!keep&&fit);drawList();drawPrice()}
+
+function drawMap(fit){if(!window.L){$('map').textContent='Carte indisponible (bibliothèque non chargée).';return}
+ if(!map){map=L.map('map',{preferCanvas:true});let tl=L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',{maxZoom:19,attribution:'© IGN – Géoplateforme'}).addTo(map);let terr=0;tl.on('tileerror',()=>{if(++terr===4){map.removeLayer(tl);L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap, © CARTO'}).addTo(map).bringToBack()}});
+  let mt=null;map.on('moveend',()=>{clearTimeout(mt);mt=setTimeout(()=>{if(!S.center)return;const m=map.getCenter();if(hav(S.center.la,S.center.lo,m.lat,m.lng)<S.rad*0.35)return;relabel({la:m.lat,lo:m.lng,label:'Zone affichée sur la carte'})},900)});layer=L.layerGroup().addTo(map)}
+ layer.clearLayers();const c=S.center;L.circle([c.la,c.lo],{radius:S.rad,color:'#1f4e5f',weight:1,fill:false,dashArray:'4 5'}).addTo(layer);L.circleMarker([c.la,c.lo],{radius:5,color:'#1f4e5f',fillColor:'#1f4e5f',fillOpacity:1}).addTo(layer).bindTooltip('Point recherché');
+ S.B.filter(pass).sort((a,b)=>a.score-b.score).forEach(b=>{L.circleMarker([b.la,b.lo],{radius:b.score>=65?7:5,color:'#fff',weight:1,fillColor:hex(b.score),fillOpacity:.92}).addTo(layer).bindTooltip(b.addr+' · '+b.score).on('click',()=>select(b.i,true))});
+ if(fit)map.fitBounds(L.latLng(c.la,c.lo).toBounds(S.rad*2.1));setTimeout(()=>map.invalidateSize(),50)}
+
+const LBL=['DPE récent','Passoire','Stock','Ventes passées','SCI','Proximité'];
+function card(b){const tags=b.pts.map((p,k)=>`<span class="tag${p?' on':''}">${LBL[k]} +${p}</span>`).join('');
+ const us=b.live.slice(0,8).map(u=>{const k=b.units.indexOf(u);const loc=u.c||(u.fl>0?'Étage '+u.fl:(u.type==='maison'?'Maison':'emplacement non précisé'));return `<button class="u" aria-expanded="false" data-b="${b.i}" data-u="${k}"><span class="e" style="background:${DPEC[u.e]||'#888'}">${esc(u.e)}</span><span><b>${fn(u.s)} m²</b> · DPE du ${fd(u.date)}${months(u.date)<6?' <span class="new">récent</span>':''}<br><span class="mut">${esc(loc)}</span></span><span class="chev" aria-hidden="true">›</span></button><div class="det" hidden></div>`}).join('');
+ const more=b.live.length>8?`<div class="sub">+ ${b.live.length-8} autre(s) lot(s) plus ancien(s)</div>`:'';
+ const sa=b.sales.length?`<div class="sub"><b>Ventes :</b> ${b.sales.sort((x,y)=>y.date.localeCompare(x.date)).slice(0,4).map(s=>`${fd(s.date)} – ${fn(Math.round(s.s*10)/10)} m² – ${Math.round(s.val/1000)} k€`).join(' · ')}</div>`:'';
+ const bo=b.bod.length?`<div class="sub"><b>BODACC :</b> ${b.bod.slice(0,2).map(x=>`${esc(x.n)}, ${x.kind} publiée le ${fd(x.date)}`).join(' · ')}</div>`:'';
+ const full=b.addr+', '+b.cp+' '+b.city;
+ return `<article class="b" id="b${b.i}" data-i="${b.i}"><div class="bh"><div class="sc" style="background:${col(b.score)}">${b.score}</div><div><h3>${esc(b.addr)}</h3><span class="mut">${esc(b.cp+' '+b.city)} · à ${b.d} m · ${b.live.length} lot(s) · <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(full)}" target="_blank" rel="noopener">Plan</a></span></div></div><div class="tags">${tags}</div>${us}${more}${sa}${bo}<div class="links"><a class="btn" href="https://immobilier.pappers.fr/" target="_blank" rel="noopener">Pappers Immobilier</a><a class="btn" href="https://www.cadastre.gouv.fr/" target="_blank" rel="noopener">Cadastre</a><button class="btn" data-copy="${esc(full)}">Copier l'adresse</button></div></article>`}
+
+function detail(u){const prix=S.P?Math.round(u.s*S.P/1000):null;const fin=u.date?(+u.date.slice(0,4)+10)+u.date.slice(4):'';
+ let h='<dl>';if(prix)h+=`<dt>Prix indicatif</dt><dd>≈ ${prix.toLocaleString('fr-FR')} k€ <span class="mut" style="font-weight:400">(${fn(u.s)} m² × ${S.P.toLocaleString('fr-FR')} €/m², médiane du secteur ; ni l'étage ni l'état ne sont pris en compte)</span></dd>`;
+ h+=`<dt>Type</dt><dd>${esc(u.type)}${u.an?', construit en '+esc(u.an):''}</dd><dt>Consommation</dt><dd>${u.conso||'n.c.'} kWh/m²/an (énergie primaire)</dd><dt>Étiquette climat</dt><dd>${esc(u.ges||'n.c.')}</dd><dt>Facture d'énergie</dt><dd>${u.cout?'≈ '+u.cout.toLocaleString('fr-FR')+' €/an (estimation du DPE)':'n.c.'}</dd><dt>Chauffage</dt><dd>${esc(u.en||'n.c.')}${u.inst?', '+esc(u.inst):''}</dd><dt>Hauteur sous plafond</dt><dd>${u.hsp?fn(u.hsp)+' m':'n.c.'}</dd><dt>Isolation</dt><dd>${esc(u.iso||'n.c.')}</dd><dt>DPE valable jusqu'au</dt><dd>${fd(fin)}</dd><dt>N° du DPE</dt><dd>${esc(u.ndpe)}</dd></dl>`;
+ if(u.e==='G')h+='<p class="mut">Classé G : location interdite sans travaux depuis 2025, ce qui pousse souvent à vendre.</p>';
+ if(u.e==='F')h+='<p class="mut">Classé F : mise en location interdite à partir de 2028 sans travaux.</p>';
+ return h+`<div class="links"><button class="btn" data-copy="${esc(u.ndpe)}">Copier le n° du DPE</button><a class="btn" href="https://observatoire-dpe-audit.ademe.fr/accueil" target="_blank" rel="noopener">Fiche officielle (ADEME)</a></div>`}
+
+const openSt=new Set();
+function drawList(){const it=S.B.filter(pass);
+ if(order==='score'){const t=it.sort((a,b)=>b.score-a.score||a.d-b.d).slice(0,60);$('ltitle').textContent=it.length>60?`Les 60 meilleures adresses sur ${it.length}`:`${it.length} adresse(s), par score décroissant`;$('list').innerHTML=t.map(card).join('')||'<p class="mut">Aucune adresse avec ces filtres.</p>';return}
+ const G={};it.forEach(b=>{(G[b.sk]=G[b.sk]||{name:b.street,it:[]}).it.push(b)});
+ const St=Object.entries(G).map(([k,g])=>({k,name:g.name,it:g.it.sort((a,b)=>a.num-b.num||a.suf.localeCompare(b.suf)),min:Math.min(...g.it.map(b=>b.d))})).sort((a,b)=>a.min-b.min);
+ $('ltitle').textContent=`${St.length} rue(s), de la plus proche à la plus éloignée`;
+ $('list').innerHTML=St.map(s=>`<details class="st" data-k="${esc(s.k)}"${fR||openSt.has(s.k)?' open':''}><summary><b>${esc(s.name)}</b> <span class="mut">· ${s.it.length} adresse(s) · dès ${s.min} m</span></summary>${fR||openSt.has(s.k)?s.it.map(card).join(''):''}</details>`).join('')||'<p class="mut">Aucune adresse avec ces filtres.</p>'}
+$('list').addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('st'))return;if(d.open){openSt.add(d.dataset.k);if(d.children.length===1)d.insertAdjacentHTML('beforeend',S.B.filter(b=>pass(b)&&b.sk===d.dataset.k).sort((a,b)=>a.num-b.num).map(card).join(''))}else openSt.delete(d.dataset.k)},true);
+
+function select(i,scroll){sel=i;document.querySelectorAll('.b.sel').forEach(e=>e.classList.remove('sel'));let c=$('b'+i);
+ if(!c){const b=S.B[i];if(order==='rue'){openSt.add(b.sk);drawList()}else{order='rue';document.querySelectorAll('#fsort .chip').forEach(x=>x.setAttribute('aria-pressed',x.dataset.o==='rue'));openSt.add(b.sk);drawList()}c=$('b'+i)}
+ if(c){c.classList.add('sel');if(scroll)c.scrollIntoView({behavior:'smooth',block:'center'})}}
+
+document.addEventListener('click',e=>{const cp=e.target.closest('[data-copy]');if(cp){const t=cp.textContent;try{navigator.clipboard.writeText(cp.dataset.copy).then(()=>{cp.textContent='Copié';setTimeout(()=>cp.textContent=t,1200)},()=>{cp.textContent=cp.dataset.copy})}catch(_){cp.textContent=cp.dataset.copy}return}
+ const u=e.target.closest('.u');if(u){const d=u.nextElementSibling,open=u.getAttribute('aria-expanded')==='true';u.setAttribute('aria-expanded',!open);d.hidden=open;if(!open&&!d.innerHTML)d.innerHTML=detail(S.B[+u.dataset.b].units[+u.dataset.u])}});
+$('fsig').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const s=b.dataset.s;fS.has(s)?fS.delete(s):fS.add(s);b.setAttribute('aria-pressed',fS.has(s));drawMap();drawList()});
+$('fsort').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;order=b.dataset.o;[...b.parentNode.children].forEach(c=>c.setAttribute('aria-pressed',c===b));drawList()});
+$('fstreet').addEventListener('change',()=>{fR=$('fstreet').value;if(fR){order='rue';document.querySelectorAll('#fsort .chip').forEach(x=>x.setAttribute('aria-pressed',x.dataset.o==='rue'))}drawMap();drawList()});
+
+function drawPrice(){const ys=Object.keys(S.PY).sort();if(!ys.length){$('ptxt').textContent='Pas assez de ventes comparables dans ce périmètre pour établir un repère de prix.';$('bars').innerHTML='';$('barl').innerHTML='';return}
+ $('ptxt').textContent=`Prix médian au m² des biens comparables vendus seuls, par année (${S.sales} ventes DVF dans le périmètre).`;const mx=Math.max(...ys.map(y=>S.PY[y][0]));
+ $('bars').innerHTML=ys.map(y=>`<div style="height:${S.PY[y][0]/mx*100}%"><b>${fn((S.PY[y][0]/1000).toFixed(1))} k€</b></div>`).join('');$('barl').innerHTML=ys.map(y=>`<span>${y}<br>${S.PY[y][1]} ventes</span>`).join('')}
+
+$('csv').addEventListener('click',()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const L=[['Adresse','Code postal','Ville','Score','Distance (m)','Surface (m²)','DPE','Date DPE','Emplacement','Type','N° DPE','Conso kWh/m²/an','Ventes passées dans l\'immeuble','SCI (BODACC)'].map(q).join(';')];
+ S.B.filter(pass).sort((a,b)=>b.score-a.score).forEach(b=>b.live.forEach(u=>L.push([b.addr,b.cp,b.city,b.score,b.d,fn(u.s),u.e,u.date,u.c,u.type,u.ndpe,u.conso,b.sales.length,b.bod.map(x=>x.n+' '+x.kind).join(' / ')].map(q).join(';'))));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='radar-vendeurs.csv';document.body.appendChild(a);a.click();a.remove()});
+</script>
+</body>
+</html>
